@@ -213,8 +213,16 @@ def get_moon_phase(current_date: date, observer: ephem.Observer = None, local_tz
         lunar_age_str = f"{days}g {hours}h {minutes}m"
 
         # Calcolo Giorno Lunare (intero 1-30) e Pianeta Associato
-        lunar_day = max(1, int(age_days_raw) + 1)
+
+        #  PRIMA (impreciso: incrementi fissi di ~24h, non riflette la velocità reale della Luna)
+        #lunar_day = max(1, int(age_days_raw) + 1)
         
+        """ DOPO (accurato: basato sui 12° di elongazione Luna-Sole, il metodo tradizionale del "tithi")
+        La durata reale di ogni giorno lunare varia (~19.5h-26.5h) perché la Luna
+        non si muove a velocità angolare costante lungo la sua orbita ellittica. """
+        lunar_day = int(elongation // 12) + 1
+        lunar_day = min(max(lunar_day, 1), 30)  # sicurezza contro edge case a 360°/0°
+
         # Sequenza pianeti: Sole, Marte, Giove, Saturno, Luna, Mercurio, Venere
         lunar_planets = ["Sole", "Marte", "Giove", "Saturno", "Luna", "Mercurio", "Venere"]
         lunar_day_planet = lunar_planets[(lunar_day - 1) % 7]
@@ -378,7 +386,7 @@ def search_planetary_hours(lat, lon, alt, planet=None, sign=None, moon_phase=Non
     Supporta filtri sia in italiano che in inglese.
     """
     today = date.today()
-    one_year_from_now = today + timedelta(days=30)
+    one_month_from_now = today + timedelta(days=30)
     current_date = today
     
     # Normalizza i criteri di ricerca per supportare sia italiano che inglese
@@ -394,7 +402,7 @@ def search_planetary_hours(lat, lon, alt, planet=None, sign=None, moon_phase=Non
 
     found_hours = []
 
-    while current_date < one_year_from_now:
+    while current_date < one_month_from_now:
         daily_data = calculate_planetary_hours(current_date, lat, lon, alt)
         
         if "error" in daily_data:

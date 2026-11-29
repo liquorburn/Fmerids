@@ -82,3 +82,7 @@ L'applicazione adotta un'architettura monolitica con rendering lato server (Serv
 (La documentazione per il deployment con Docker e Gunicorn rimane invariata, ma è importante notare che le nuove dipendenze in `requirements.txt` verranno installate automaticamente durante la build dell'immagine Docker.)
 
 **Nota:** Il comando `CMD` nel `Dockerfile` rimane valido. Le nuove dipendenze verranno installate dal `RUN pip install`.
+
+
+## TODO / KNOWN BUGS
+- BUG Nei risultati di ricerca, la fase lunare indicata si riferisce al giorno e non all'ora. la funzione "get_moon_phase()" deve ricevere sempre come parametro data/ora.)
