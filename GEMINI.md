@@ -14,12 +14,12 @@ L'applicazione adotta un'architettura monolitica con rendering lato server (Serv
 - **Tecnologie:** Python 3, Flask, Jinja2.
 - **Server WSGI di Produzione:** Gunicorn.
 - **Librerie Chiave:**
-    - `pyephem`: Utilizzata per i calcoli astronomici di precisione.
-    - `astral`: Utilizzata per il calcolo degli orari di alba e tramonto.
+    - `ephem` (PyEphem): Utilizzata per i calcoli astronomici (posizioni planetarie, eclittiche, fasi lunari, visibilità). **Nota**: Libreria deprecata, migrazione a `skyfield` pianificata.
+    - `astral`: Utilizzata per il calcolo degli orari di alba e tramonto (usa PyEphem internamente).
     - `timezonefinder`: Utilizzata per determinare il fuso orario corretto dalle coordinate geografiche.
     - `pytz`: Per la gestione e la conversione dei fusi orari.
 - **Logica di Business:**
-    - La logica di calcolo risiede in `core/planetary_logic.py`. **Correzione chiave**: I calcoli ora vengono eseguiti nel fuso orario locale della posizione geografica fornita, risolvendo il problema dei calcoli basati su UTC.
+    - La logica di calcolo risiede in `core/planetary_logic.py`. **Correzione chiave**: I calcoli ora vengono eseguiti nel fuso orario locale della posizione geografica fornita, risolvendo il problema dei calcoli basati su UTC. **Migrazione a Skyfield pianificata**: Attualmente usa PyEphem (deprecato) per calcoli eclittici e visibilità; Skyfield è in requirements ma non ancora adottato nel codice.
     - La gestione dei luoghi (CRUD) è in `core/locations_logic.py`.
 - **Routing e Rendering:**
     - Le rotte sono definite in `app.py` e gestiscono le richieste HTTP, servendo pagine HTML complete tramite `render_template()`.
@@ -68,6 +68,9 @@ L'applicazione adotta un'architettura monolitica con rendering lato server (Serv
 ### Calcolo delle Ore Planetarie
 - **Correttezza del Fuso Orario**: L'applicazione determina automaticamente il fuso orario locale basato sulle coordinate geografiche inserite, garantendo che l'ora di alba, tramonto e, di conseguenza, tutte le ore planetarie siano precise per quella località.
 
+### Bug Fix (01/12/2026)
+- **Fix Critico**: Risolto `NameError: name 'RULERS' is not defined` in `core/planetary_logic.py`. Le costanti astrologiche (`PLANETS`, `RULERS`, `ZODIAC_SIGNS`, `MOON_PHASES`, `PHASE_TRANSLATIONS`, `PLANET_TRANSLATIONS`, `LUNAR_HOUSES`) definite in `core/constants.py` non venivano importate. Aggiunto import relativo `from .constants import ...` all'inizio del modulo.
+
 ### Personalizzazione dell'Interfaccia
 - **Selettore di Temi**: Nella barra di navigazione è presente un menu a discesa che permette di cambiare l'aspetto della UI. Le opzioni includono:
     - **Default Dark**: Il tema scuro standard di Bootstrap.
@@ -85,4 +88,4 @@ L'applicazione adotta un'architettura monolitica con rendering lato server (Serv
 
 
 ## TODO / KNOWN BUGS
-- BUG Nei risultati di ricerca, la fase lunare indicata si riferisce al giorno e non all'ora. la funzione "get_moon_phase()" deve ricevere sempre come parametro data/ora.)
+- ~~BUG Nei risultati di ricerca, la fase lunare indicata si riferisce al giorno e non all'ora. la funzione "get_moon_phase()" deve ricevere sempre come parametro data/ora.~~ **RISOLTO**: `get_moon_phase()` ora accetta `calc_time_utc` e calcola fase, tithi, casa lunare e visibilità per l'orario specifico (midpoint di ogni ora planetaria).)
