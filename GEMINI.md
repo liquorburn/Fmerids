@@ -99,4 +99,97 @@ L'applicazione adotta un'architettura monolitica con rendering lato server (Serv
 
 
 ## TODO / KNOWN BUGS
-- ~~BUG Nei risultati di ricerca, la fase lunare indicata si riferisce al giorno e non all'ora. la funzione "get_moon_phase()" deve ricevere sempre come parametro data/ora.~~ **RISOLTO**: `get_moon_phase()` ora accetta `calc_time_utc` e calcola fase, tithi, casa lunare e visibilità per l'orario specifico (midpoint di ogni ora planetaria).)
+- ~~BUG Nei risultati di ricerca, la fase lunare indicata si riferisce al giorno e non all'ora. la funzione "get_moon_phase()" deve ricevere sempre come parametro data/ora.~~ **RISOLUTO**: `get_moon_phase()` ora accetta `calc_time_utc` e calcola fase, tithi, casa lunare e visibilità per l'orario specifico (midpoint di ogni ora planetaria).)
+
+## 5. Test Suite (Aggiunto 02/12/2026)
+
+### Suite di Test Completa
+È stata implementata una suite di test esaustiva in `backend/tests/` che copre tutte le funzionalità critiche dell'applicazione.
+
+#### Struttura dei Test
+```
+backend/tests/
+├── __init__.py              # Package marker
+├── conftest.py              # Fixtures condivise e dati di riferimento
+├── test_planetary_logic.py  # Test unitari per la logica di calcolo (38 test)
+└── test_api.py              # Test di integrazione per API Flask (16 test)
+```
+
+#### Configurazione
+- **Framework**: pytest con configurazione in `pytest.ini`
+- **Fixtures**: Riutilizzabili tramite `conftest.py` (località, date chiave, validatori)
+- **Esecuzione**: `python -m pytest tests/ -v`
+
+#### Copertura dei Test (54 test totali)
+
+**test_planetary_logic.py (38 test):**
+1. **TestCalculatePlanetaryHours** (4 test):
+   - Calcolo base per Roma
+   - Verifica regolo planetario per ogni giorno della settimana
+   - Sequenza completa di Chaldean (24 ore) per ogni giorno
+   - Calcoli per località multiple (Roma, NY, Tokyo, Sydney, Londra)
+
+2. **TestEquinoxSolsticeDates** (3 test):
+   - Equinozi e solstizi 2025
+   - Gestione regioni polari
+   - Coerenza durate giorno/notte
+
+3. **TestMoonCalculations** (6 test):
+   - Formula illuminazione nei punti chiave (0%, 50%, 100%, 50%, 0%)
+   - Boundary delle fasi lunari (continuità 0-1, 9 fasi)
+   - Calcolo giorno lunare (tithi) da elongazione
+   - Sequenza pianeti giorno lunare (Sole→Marte→Giove→Saturno→Luna→Mercurio→Venere)
+   - Completezza 28 case lunari con boundary tradizionali
+   - Accuratezza lookup case lunari (boundary note note)
+
+4. **TestZodiacSignCalculation** (2 test):
+   - Segno zodiacale all'alba per equinozi/solstizi
+   - Copertura tutti i 12 segni durante l'anno
+
+5. **TestSearchPlanetaryHours** (7 test):
+   - Filtro per pianeta, segno, fase lunare
+   - Filtri combinati
+   - Traduzione italiano/inglese (Mercurio/Mercury, ecc.)
+   - Ordinamento cronologico risultati
+   - Metadati località nei risultati
+
+6. **TestEdgeCasesAndErrorHandling** (4 test):
+   - Tipo data non valido
+   - Coordinate non valide (lat > 90, lon > 180)
+   - Altezza elevata (Everest 8848m)
+   - Boundary Capodanno (31/12 → 1/1)
+
+7. **TestInternalFunctions** (5 test):
+   - Conversione datetime UTC/locale → Skyfield time
+   - Creazione observer
+   - Status posizione pianeta (visibilità)
+   - Visibilità Luna
+
+8. **TestConstantsIntegrity** (7 test):
+   - Completezza lista PLANETS (7 pianeti ordine caldeo)
+   - Completezza mapping RULERS (7 giorni)
+   - Completezza ZODIAC_SIGNS (12 segni, boundary 30°)
+   - Completezza LUNAR_HOUSES (28 case con tutti campi)
+   - Completezza MOON_PHASES (8 fasi)
+   - Completezza traduzioni pianeti (IT/EN) e fasi
+
+**test_api.py (16 test):**
+1. **TestIndexRoute** (2 test): GET /, metadata nel contesto
+2. **TestCalculateRoute** (5 test): Input validi, campi mancanti, coordinate invalide, data invalida, regione polare
+3. **TestSearchRoute** (7 test): Input validi, coordinate mancanti, criteri mancanti, nomi pianeti IT/EN, paginazione, filtri combinati
+4. **TestJinjaFilters** (3 test): format_date, format_time, format_duration
+
+#### Best Practices Applicate
+- **Fixtures parametrizzate** per ridurre duplicazione
+- **Helper assertions** riutilizzabili (`assert_valid_planetary_hours_result`)
+- **Dati di riferimento** centralizzati in `conftest.py` (località, date astronomiche, boundary)
+- **Test isolati** e indipendenti (nessun side effect)
+- **Naming convention** descrittivo: `test_<funzionalità>_<scenario>`
+- **Classi raggruppate** per funzionalità logica
+- **Tolleranze appropriate** per calcoli astronomici (es. ±1 sec per durate, ±2 min per giorno sidereo)
+
+#### Risultati Attuali
+```
+54 passed in ~92s
+```
+Tutti i test passano, confermando la correttezza formale dei calcoli astronomici e la robustezza dell'API.
