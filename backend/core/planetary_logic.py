@@ -57,15 +57,6 @@ def _datetime_to_skyfield_time(dt: datetime):
     return _TS.utc(utc_dt.year, utc_dt.month, utc_dt.day, utc_dt.hour, utc_dt.minute, utc_dt.second + utc_dt.microsecond / 1e6)
 
 
-def _get_observer(latitude: float, longitude: float, elevation: float):
-    """Crea un osservatore topocentrico Skyfield (Topos)."""
-    return Topos(
-        latitude_degrees=latitude,
-        longitude_degrees=longitude,
-        elevation_m=elevation
-    )
-
-
 def _get_earth_plus_observer(latitude: float, longitude: float, elevation: float):
     """Crea Earth + Topos per calcoli di posizione."""
     return _EARTH + Topos(
@@ -216,7 +207,12 @@ def get_moon_phase(calculation_time: datetime, observer=None) -> dict:
 
 def _calculate_sun_times_skyfield(calculation_date: date, latitude: float, longitude: float, elevation: float, local_tz):
     """Calcola alba, tramonto e alba del giorno dopo usando Skyfield."""
-    topos = _get_observer(latitude, longitude, elevation)
+    # Create Topos observer directly (inline instead of separate function)
+    topos = Topos(
+        latitude_degrees=latitude,
+        longitude_degrees=longitude,
+        elevation_m=elevation
+    )
     
     # Intervallo: mezzanotte locale del giorno a mezzanotte del giorno dopo
     midnight_local = datetime.combine(calculation_date, datetime.min.time())

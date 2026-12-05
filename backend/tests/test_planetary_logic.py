@@ -511,19 +511,26 @@ class TestConstantsIntegrity:
             assert "desc" in house
             assert len(house["desc"]) > 0
     
-    def test_moon_phases_list_complete(self):
-        """Test MOON_PHASES from constants has expected phases"""
-        from core.constants import MOON_PHASES
+    def test_moon_phase_boundaries_complete(self):
+        """Test MOON_PHASE_BOUNDARIES from constants has expected phases"""
+        from core.constants import MOON_PHASE_BOUNDARIES
         
         expected = [
-            "Luna Nuova", "Luna Crescente", "Primo Quarto", "Gibbosa Crescente",
-            "Luna Piena", "Gibbosa Calante", "Ultimo Quarto", "Luna Calante"
+            (0, 0.03, "Luna Nuova"),
+            (0.03, 0.22, "Luna Crescente"),
+            (0.22, 0.28, "Primo Quarto"),
+            (0.28, 0.47, "Gibbosa Crescente"),
+            (0.47, 0.53, "Luna Piena"),
+            (0.53, 0.72, "Gibbosa Calante"),
+            (0.72, 0.78, "Ultimo Quarto"),
+            (0.78, 0.97, "Luna Calante"),
+            (0.97, 1.0, "Luna Nuova"),
         ]
-        assert MOON_PHASES == expected
+        assert MOON_PHASE_BOUNDARIES == expected
     
     def test_translation_mappings_complete(self):
         """Test translation mappings cover all planets and phases"""
-        from core.constants import PLANET_TRANSLATIONS, PHASE_TRANSLATIONS, MOON_PHASES
+        from core.constants import PLANET_TRANSLATIONS, PHASE_TRANSLATIONS, MOON_PHASE_BOUNDARIES
         
         planets_en = ["saturn", "jupiter", "mars", "sun", "venus", "mercury", "moon"]
         planets_it = ["saturno", "giove", "marte", "sole", "venere", "mercurio", "luna"]
@@ -531,7 +538,7 @@ class TestConstantsIntegrity:
         for p in planets_en + planets_it:
             assert p in PLANET_TRANSLATIONS, f"Missing translation for {p}"
         
-        for phase in MOON_PHASES:
+        for _, _, phase in MOON_PHASE_BOUNDARIES:
             assert phase.lower() in PHASE_TRANSLATIONS or phase in PHASE_TRANSLATIONS
 
 

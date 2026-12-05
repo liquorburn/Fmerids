@@ -9,11 +9,6 @@ ZODIAC_SIGNS = [
     (240, "Sagittario"), (270, "Capricorno"), (300, "Aquario"), (330, "Pesci")
 ]
 
-MOON_PHASES = [
-    "Luna Nuova", "Luna Crescente", "Primo Quarto", "Gibbosa Crescente",
-    "Luna Piena", "Gibbosa Calante", "Ultimo Quarto", "Luna Calante"
-]
-
 PHASE_TRANSLATIONS = {
     "new moon": "Luna Nuova",
     "waxing crescent": "Luna Crescente",
