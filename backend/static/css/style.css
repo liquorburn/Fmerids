@@ -1,5 +1,10 @@
 /* Use CSS variables for theming */
 
+:root {
+    /* Default theme (Bootstrap dark) fallback values */
+    --primary-accent-rgb: 13, 110, 253; /* Bootstrap primary blue */
+}
+
 body {
     background-color: var(--bg-color, #212529); /* Fallback to default Bootstrap dark */
     color: var(--text-color, #dee2e6);
@@ -71,4 +76,16 @@ a:hover {
 
 .text-danger {
     color: var(--error-color) !important;
+}
+
+/* Highlight for planetary hours ruled by the day ruler planet */
+.table-ruler-hour {
+    --bs-table-bg: var(--primary-accent-transparent, rgba(var(--primary-accent-rgb), 0.15)) !important;
+    background-color: var(--primary-accent-transparent, rgba(var(--primary-accent-rgb), 0.15)) !important;
+}
+
+/* Ensure the hover state doesn't override the ruler highlight */
+.table-hover tbody tr.table-ruler-hour:hover {
+    --bs-table-hover-bg: var(--primary-accent-transparent-hover, rgba(var(--primary-accent-rgb), 0.25)) !important;
+    background-color: var(--primary-accent-transparent-hover, rgba(var(--primary-accent-rgb), 0.25)) !important;
 }

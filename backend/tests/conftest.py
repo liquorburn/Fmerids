@@ -11,10 +11,12 @@ from core.planetary_logic import (
     get_zodiac_sign,
     PLANETS,
     RULERS,
-    _LUNAR_DAY_PLANETS,
-    _LUNAR_HOUSE_BOUNDARIES,
     LUNAR_HOUSES,
-    _MOON_PHASE_BOUNDARIES,
+)
+from core.constants import (
+    LUNAR_DAY_PLANETS,
+    LUNAR_HOUSE_BOUNDARIES,
+    MOON_PHASE_BOUNDARIES,
 )
 
 
@@ -145,7 +147,7 @@ def assert_valid_planetary_hours_result(result, test_date, latitude, longitude, 
     assert "lunar_day" in moon
     assert 1 <= moon["lunar_day"] <= 30
     assert "lunar_day_planet" in moon
-    assert moon["lunar_day_planet"] in _LUNAR_DAY_PLANETS
+    assert moon["lunar_day_planet"] in LUNAR_DAY_PLANETS
     assert "lunar_house" in moon
     assert "name" in moon["lunar_house"]
     assert "is_visible" in moon

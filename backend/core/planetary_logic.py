@@ -9,8 +9,9 @@ from skyfield.framelib import ecliptic_frame
 
 # Importa le costanti astrologiche
 from .constants import (
-    PLANETS, RULERS, ZODIAC_SIGNS, MOON_PHASES,
-    PHASE_TRANSLATIONS, PLANET_TRANSLATIONS, LUNAR_HOUSES
+    PLANETS, RULERS, ZODIAC_SIGNS,
+    PHASE_TRANSLATIONS, PLANET_TRANSLATIONS, LUNAR_HOUSES,
+    PLANET_MAP_KEYS, MOON_PHASE_BOUNDARIES, LUNAR_DAY_PLANETS, LUNAR_HOUSE_BOUNDARIES
 )
 
 # Singleton per TimezoneFinder per evitare re-inizializzazioni costose (~0.7s ciascuna)
@@ -30,65 +31,11 @@ _EARTH = _EPHEMERIS['earth']
 _TS = load.timescale()
 
 # Mapping nomi pianeti Skyfield (usano barycenter per pianeti esterni)
+# Costruito dinamicamente dalle chiavi in constants.py per risolvere gli oggetti efemeride
 _PLANET_MAP = {
-    'Saturn': _EPHEMERIS['saturn barycenter'],
-    'Jupiter': _EPHEMERIS['jupiter barycenter'],
-    'Mars': _EPHEMERIS['mars barycenter'],
-    'Sun': _SUN,
-    'Venus': _EPHEMERIS['venus barycenter'],
-    'Mercury': _EPHEMERIS['mercury barycenter'],
-    'Moon': _MOON,
+    name: _EPHEMERIS[key] if key != 'sun' and key != 'moon' else (_SUN if key == 'sun' else _MOON)
+    for name, key in PLANET_MAP_KEYS.items()
 }
-
-# Costanti per fasi lunari (elongazione in frazione 0-1)
-_MOON_PHASE_BOUNDARIES = [
-    (0, 0.03, "Luna Nuova"),
-    (0.03, 0.22, "Luna Crescente"),
-    (0.22, 0.28, "Primo Quarto"),
-    (0.28, 0.47, "Gibbosa Crescente"),
-    (0.47, 0.53, "Luna Piena"),
-    (0.53, 0.72, "Gibbosa Calante"),
-    (0.72, 0.78, "Ultimo Quarto"),
-    (0.78, 0.97, "Luna Calante"),
-    (0.97, 1.0, "Luna Nuova"),
-]
-
-# Sequenza pianeti per giorno lunare (tithi) - nomi italiani
-_LUNAR_DAY_PLANETS = ["Sole", "Marte", "Giove", "Saturno", "Luna", "Mercurio", "Venere"]
-
-# Boundary longitudini per le 28 case lunari (mansion) - basate su case lunari.txt
-# Ogni tupla: (longitudine_inizio_gradi, numero_casa)
-# Le longitudini sono in gradi decimali eclittici (0-360)
-_LUNAR_HOUSE_BOUNDARIES = [
-    (0.0, 1),       # Alnath - Ariete 0°00'
-    (12.85, 2),     # Allothaim - Ariete 12°51' = 12 + 51/60 = 12.85
-    (25.7167, 3),   # Alchaomazon - Ariete 25°43' = 25 + 43/60 ≈ 25.7167
-    (38.5667, 4),   # Aldebaran - Toro 8°34' = 30 + 8.5667 = 38.5667
-    (51.4333, 5),   # Alchataya - Toro 21°26' = 30 + 21.4333 = 51.4333
-    (64.2833, 6),   # Alhanna - Gemelli 4°17' = 60 + 4.2833 = 64.2833
-    (77.15, 7),     # Aldimiach - Gemelli 17°09' = 60 + 17.15 = 77.15
-    (90.0, 8),      # Alnaza - Cancro 0°00'
-    (102.85, 9),    # Archaam - Cancro 12°51' = 90 + 12.85 = 102.85
-    (115.7167, 10), # Algelioche - Cancro 25°43' = 90 + 25.7167 = 115.7167
-    (128.5667, 11), # Azobra - Leone 8°34' = 120 + 8.5667 = 128.5667
-    (141.4333, 12), # Alzarpha - Leone 21°26' = 120 + 21.4333 = 141.4333
-    (154.2833, 13), # Alhayre - Vergine 4°17' = 150 + 4.2833 = 154.2833
-    (167.15, 14),   # Achuret - Vergine 17°09' = 150 + 17.15 = 167.15
-    (180.0, 15),    # Agrapha - Bilancia 0°00'
-    (192.85, 16),   # Azubene - Bilancia 12°51' = 180 + 12.85 = 192.85
-    (205.7167, 17), # Alchil - Bilancia 25°43' = 180 + 25.7167 = 205.7167
-    (218.5667, 18), # Alchas - Scorpione 8°34' = 210 + 8.5667 = 218.5667
-    (231.4333, 19), # Allatha - Scorpione 21°26' = 210 + 21.4333 = 231.4333
-    (244.2833, 20), # Abnahaya - Sagittario 4°17' = 240 + 4.2833 = 244.2833
-    (257.15, 21),   # Abeda - Sagittario 17°09' = 240 + 17.15 = 257.15
-    (270.0, 22),    # Sadahacha - Capricorno 0°00'
-    (282.85, 23),   # Sabadola - Capricorno 12°51' = 270 + 12.85 = 282.85
-    (295.7167, 24), # Sadabath - Capricorno 25°43' = 270 + 25.7167 = 295.7167
-    (308.5667, 25), # Sadalabra - Aquario 8°34' = 300 + 8.5667 = 308.5667
-    (321.4333, 26), # Alpharg - Aquario 21°26' = 300 + 21.4333 = 321.4333
-    (334.2833, 27), # Alcharya - Pesci 4°17' = 330 + 4.2833 = 334.2833
-    (347.15, 28),   # Albotham - Pesci 17°09' = 330 + 17.15 = 347.15
-]
 
 
 def _normalize_time(dt, tz):
@@ -188,7 +135,7 @@ def _compute_moon_data(t, observer=None):
     
     # Fase lunare per nome
     phase_name = "Sconosciuta"
-    for low, high, name in _MOON_PHASE_BOUNDARIES:
+    for low, high, name in MOON_PHASE_BOUNDARIES:
         if low <= lunation < high:
             phase_name = name
             break
@@ -211,11 +158,11 @@ def _compute_moon_data(t, observer=None):
     # Giorno lunare (tithi) - basato su elongazione / 12°
     lunar_day = int(elongation // 12) + 1
     lunar_day = min(max(lunar_day, 1), 30)
-    lunar_day_planet = _LUNAR_DAY_PLANETS[(lunar_day - 1) % 7]
+    lunar_day_planet = LUNAR_DAY_PLANETS[(lunar_day - 1) % 7]
     
     # Casa lunare (1-28) basata su longitudine eclittica Luna usando i confini tradizionali
     house_num = 1
-    for boundary_lon, h_num in reversed(_LUNAR_HOUSE_BOUNDARIES):
+    for boundary_lon, h_num in reversed(LUNAR_HOUSE_BOUNDARIES):
         if moon_lon_deg >= boundary_lon:
             house_num = h_num
             break

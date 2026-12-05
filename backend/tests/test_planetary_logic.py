@@ -15,10 +15,12 @@ from core.planetary_logic import (
     PLANETS,
     RULERS,
     ZODIAC_SIGNS,
-    _LUNAR_DAY_PLANETS,
-    _LUNAR_HOUSE_BOUNDARIES,
     LUNAR_HOUSES,
-    _MOON_PHASE_BOUNDARIES,
+)
+from core.constants import (
+    LUNAR_DAY_PLANETS,
+    LUNAR_HOUSE_BOUNDARIES,
+    MOON_PHASE_BOUNDARIES,
 )
 from tests.conftest import (
     ROME_LAT, ROME_LON, ROME_ALT,
@@ -167,7 +169,7 @@ class TestMoonCalculations:
     
     def test_moon_phase_boundaries(self):
         """Test that moon phase boundaries are correctly defined"""
-        boundaries = _MOON_PHASE_BOUNDARIES
+        boundaries = MOON_PHASE_BOUNDARIES
         
         assert boundaries[0][0] == 0.0
         assert boundaries[-1][1] == 1.0
@@ -205,17 +207,17 @@ class TestMoonCalculations:
     def test_lunar_day_planet_sequence(self):
         """Test lunar day planet sequence matches reference"""
         expected = ["Sole", "Marte", "Giove", "Saturno", "Luna", "Mercurio", "Venere"]
-        assert _LUNAR_DAY_PLANETS == expected
+        assert LUNAR_DAY_PLANETS == expected
         
         for day in range(1, 31):
-            planet = _LUNAR_DAY_PLANETS[(day - 1) % 7]
+            planet = LUNAR_DAY_PLANETS[(day - 1) % 7]
             assert planet in expected
     
     def test_lunar_house_boundaries_completeness(self):
         """Test that all 28 lunar houses have correct boundary data"""
-        assert len(_LUNAR_HOUSE_BOUNDARIES) == 28
+        assert len(LUNAR_HOUSE_BOUNDARIES) == 28
         
-        for boundary_lon, house_num in _LUNAR_HOUSE_BOUNDARIES:
+        for boundary_lon, house_num in LUNAR_HOUSE_BOUNDARIES:
             assert house_num in LUNAR_HOUSES, f"House {house_num} missing from LUNAR_HOUSES"
             house = LUNAR_HOUSES[house_num]
             assert "name" in house
@@ -224,11 +226,11 @@ class TestMoonCalculations:
             assert "desc" in house
         
         prev_lon = -1
-        for boundary_lon, house_num in _LUNAR_HOUSE_BOUNDARIES:
+        for boundary_lon, house_num in LUNAR_HOUSE_BOUNDARIES:
             assert boundary_lon > prev_lon, "Boundaries not in ascending order"
             prev_lon = boundary_lon
         
-        assert _LUNAR_HOUSE_BOUNDARIES[-1][0] < 360
+        assert LUNAR_HOUSE_BOUNDARIES[-1][0] < 360
     
     def test_lunar_house_lookup_accuracy(self):
         """Test lunar house lookup returns correct house for known positions"""
@@ -246,7 +248,7 @@ class TestMoonCalculations:
         
         for lon, expected_house, expected_name in test_cases:
             house_num = 1
-            for boundary_lon, h_num in reversed(_LUNAR_HOUSE_BOUNDARIES):
+            for boundary_lon, h_num in reversed(LUNAR_HOUSE_BOUNDARIES):
                 if lon >= boundary_lon:
                     house_num = h_num
                     break
@@ -531,3 +533,98 @@ class TestConstantsIntegrity:
         
         for phase in MOON_PHASES:
             assert phase.lower() in PHASE_TRANSLATIONS or phase in PHASE_TRANSLATIONS
+
+
+class TestTemplateIntegration:
+    """Integration tests for Flask template rendering with new features"""
+    
+    def test_calculate_endpoint_includes_day_ruler(self):
+        """Test that calculate endpoint returns HTML with day ruler in summary"""
+        from app import create_app
+        app = create_app()
+        
+        with app.test_client() as client:
+            # Sabato 15 giugno 2024 - Saturno governatore
+            resp = client.post('/calculate', data={
+                'date': '2024-06-15',
+                'lat': '45.4642',
+                'lon': '9.1900',
+                'alt': '120'
+            })
+            
+            assert resp.status_code == 200
+            html = resp.data.decode('utf-8')
+            
+            # Verifica che l'etichetta "Pianeta Governatore" sia presente
+            assert 'Pianeta Governatore' in html
+            
+            # Verifica che Saturno sia nel riepilogo (tradotto in italiano)
+            assert 'Saturno' in html
+    
+    def test_calculate_endpoint_planet_names_italian_in_tables(self):
+        """Test that planet names in tables are translated to Italian"""
+        from app import create_app
+        app = create_app()
+        
+        with app.test_client() as client:
+            resp = client.post('/calculate', data={
+                'date': '2024-06-15',
+                'lat': '45.4642',
+                'lon': '9.1900',
+                'alt': '120'
+            })
+            
+            assert resp.status_code == 200
+            html = resp.data.decode('utf-8')
+            
+            # Verifica che i nomi dei pianeti nelle tabelle siano in italiano
+            italian_planets = ['Sole', 'Luna', 'Marte', 'Mercurio', 'Giove', 'Venere', 'Saturno']
+            for planet in italian_planets:
+                assert planet in html, f"Pianeta italiano '{planet}' non trovato nelle tabelle"
+    
+    def test_calculate_endpoint_highlights_ruler_hours(self):
+        """Test that hours ruled by day ruler are highlighted with CSS class"""
+        from app import create_app
+        app = create_app()
+        
+        with app.test_client() as client:
+            # Sabato - Saturno governatore
+            resp = client.post('/calculate', data={
+                'date': '2024-06-15',
+                'lat': '45.4642',
+                'lon': '9.1900',
+                'alt': '120'
+            })
+            
+            assert resp.status_code == 200
+            html = resp.data.decode('utf-8')
+            
+            # Verifica che ci siano righe con la classe table-ruler-hour
+            assert 'table-ruler-hour' in html
+            
+            # Il pianeta governatore (Saturno) appare 4 volte nelle 24 ore (ogni 7 ore + 1)
+            # Quindi dovrebbero esserci 4 righe evidenziate
+            highlighted_count = html.count('table-ruler-hour')
+            assert highlighted_count >= 4, f"Expected at least 4 highlighted rows, got {highlighted_count}"
+    
+    def test_calculate_endpoint_sunday_sun_ruler(self):
+        """Test Sunday has Sun as ruler and highlighted"""
+        from app import create_app
+        app = create_app()
+        
+        with app.test_client() as client:
+            # Domenica 16 giugno 2024 - Sole governatore
+            resp = client.post('/calculate', data={
+                'date': '2024-06-16',
+                'lat': '45.4642',
+                'lon': '9.1900',
+                'alt': '120'
+            })
+            
+            assert resp.status_code == 200
+            html = resp.data.decode('utf-8')
+            
+            # Verifica che il Sole sia il governatore nel riepilogo
+            assert 'Sole' in html
+            # Verifica evidenziazione tramite classe CSS
+            assert 'table-ruler-hour' in html

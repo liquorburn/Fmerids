@@ -2,5 +2,4 @@
 
 ## Generate planetary hours
 
-### Set a location, an altitude, a date and you're done
-
+### Set a location, an altitude, a date to see the planetary hours for that date

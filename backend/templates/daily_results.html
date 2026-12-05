@@ -15,9 +15,10 @@
         <div class="card-body">
             <h4 class="card-title">Riepilogo per {{ results.date | format_date }}<br><small class="text-muted">Luogo: {% if results.location_name %}{{ results.location_name }} (Lat {{ "%.4f"|format(results.location.latitude) }}, Lon {{ "%.4f"|format(results.location.longitude) }}, Alt {{ "%.0f"|format(results.location.elevation) }}m){% else %}Lat {{ "%.4f"|format(results.location.latitude) }}, Lon {{ "%.4f"|format(results.location.longitude) }}, Alt {{ "%.0f"|format(results.location.elevation) }}m{% endif %}</small></h4>
             <div class="row text-center">
-                <div class="col-md-4"><strong>Alba:</strong><br>{{ results.sun_info.sunrise | format_time }}</div>
-                <div class="col-md-4"><strong>Tramonto:</strong><br>{{ results.sun_info.sunset | format_time }}</div>
-                <div class="col-md-4"><strong>Segno Zodiacale:</strong><br>{{ results.zodiac_sign }}</div>
+                <div class="col-md-3"><strong>Alba:</strong><br>{{ results.sun_info.sunrise | format_time }}</div>
+                <div class="col-md-3"><strong>Tramonto:</strong><br>{{ results.sun_info.sunset | format_time }}</div>
+                <div class="col-md-3"><strong>Segno Zodiacale:</strong><br>{{ results.zodiac_sign }}</div>
+                <div class="col-md-3"><strong>Pianeta Governatore:</strong><br>{{ results.planetary_hours[0].planet | planet_translate(metadata.planet_translations) }}</div>
             </div>
             <div class="row text-left">
                  <div class="col-md-12"><strong>Fase Lunare:</strong><br>{{ results.moon_phase.phase }} ({{ results.moon_phase.lunar_age }})<br>
@@ -32,7 +33,7 @@
     </div>
 
     {# Funzione macro per non ripetere la tabella #}
-    {% macro hours_table(title, hours, duration_seconds) %}
+    {% macro hours_table(title, hours, duration_seconds, day_ruler_planet) %}
         <h5>{{ title }}</h5>
         <table class="table table-sm table-hover">
             <thead>
@@ -47,11 +48,12 @@
             </thead>
             <tbody>
                 {% for h in hours %}
-                    <tr>
+                    {% set is_ruler_hour = (h.planet == day_ruler_planet) %}
+                    <tr class="{% if is_ruler_hour %}table-ruler-hour{% endif %}">
                         <td>{{ h.hour if h.hour <= 12 else h.hour - 12 }}</td>
                         <td>{{ h.start_time | format_time }}</td>
                         <td>{{ duration_seconds | format_duration }}</td>
-                        <td>{{ h.planet }}</td>
+                        <td>{{ h.planet | planet_translate(metadata.planet_translations) }}</td>
                         <td>{{ h.get('planet_position_status', 'N/D') | safe }}</td>
                         <td>{% if h.is_moon_visible %}&#x2713;{% endif %}</td>
                     </tr>
@@ -61,12 +63,13 @@
     {% endmacro %}
 
     {# Rendering delle due tabelle #}
+    {% set day_ruler = results.planetary_hours[0].planet %}
     <div class="row">
         <div class="col-md-6">
-            {{ hours_table('Ore Diurne', dayHours, results.durations.day_hour_seconds) }}
+            {{ hours_table('Ore Diurne', dayHours, results.durations.day_hour_seconds, day_ruler) }}
         </div>
         <div class="col-md-6">
-            {{ hours_table('Ore Notturne', nightHours, results.durations.night_hour_seconds) }}
+            {{ hours_table('Ore Notturne', nightHours, results.durations.night_hour_seconds, day_ruler) }}
         </div>
     </div>
 {% elif error %}

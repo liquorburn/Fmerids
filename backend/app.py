@@ -3,7 +3,8 @@ from flask import Flask, render_template, request
 from datetime import datetime
 
 # Importa la logica di business e le costanti
-from core.planetary_logic import calculate_planetary_hours, search_planetary_hours, PLANETS, ZODIAC_SIGNS, MOON_PHASES
+from core.planetary_logic import calculate_planetary_hours, search_planetary_hours, PLANETS, ZODIAC_SIGNS, MOON_PHASE_BOUNDARIES
+from core.constants import PLANET_TRANSLATIONS
 
 def create_app():
     """
@@ -34,9 +35,27 @@ def create_app():
         seconds = int(total_seconds % 60)
         return f"{minutes:02d}:{seconds:02d}"
 
+    def planet_translate_filter(planet_name, translations):
+        """Traduce il nome del pianeta in italiano usando il dizionario PLANET_TRANSLATIONS."""
+        if not planet_name or not translations:
+            return planet_name
+        # Il dizionario ha chiavi lowercase (inglese/italiano) -> nome canonico inglese
+        # Creiamo un reverse mapping: nome canonico inglese -> nome italiano
+        reverse_map = {
+            "Saturn": "Saturno",
+            "Jupiter": "Giove",
+            "Mars": "Marte",
+            "Sun": "Sole",
+            "Venus": "Venere",
+            "Mercury": "Mercurio",
+            "Moon": "Luna",
+        }
+        return reverse_map.get(planet_name, planet_name)
+
     app.jinja_env.filters['format_date'] = format_date_filter
     app.jinja_env.filters['format_time'] = format_time_filter
     app.jinja_env.filters['format_duration'] = format_duration_filter
+    app.jinja_env.filters['planet_translate'] = planet_translate_filter
     # --- Fine Filtri ---
 
 
@@ -45,7 +64,8 @@ def create_app():
         metadata = {
             "planets": PLANETS,
             "zodiac_signs": [sign[1] for sign in ZODIAC_SIGNS],
-            "moon_phases": MOON_PHASES
+            "moon_phases": MOON_PHASE_BOUNDARIES,
+            "planet_translations": PLANET_TRANSLATIONS
         }
         return {"metadata": metadata}
 
